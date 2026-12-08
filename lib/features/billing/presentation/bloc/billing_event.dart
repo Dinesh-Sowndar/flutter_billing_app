@@ -43,6 +43,8 @@ class PrintReceiptEvent extends BillingEvent {
   final String address2;
   final String phone;
   final String footer;
+  final String customerName;
+  final String customerMobile;
 
   const PrintReceiptEvent({
     required this.shopName,
@@ -50,8 +52,10 @@ class PrintReceiptEvent extends BillingEvent {
     required this.address2,
     required this.phone,
     required this.footer,
+    required this.customerName,
+    required this.customerMobile,
   });
 
   @override
-  List<Object> get props => [shopName, address1, address2, phone, footer];
+  List<Object> get props => [shopName, address1, address2, phone, footer, customerName, customerMobile];
 }

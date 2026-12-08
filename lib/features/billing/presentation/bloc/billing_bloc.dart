@@ -125,7 +125,9 @@ class BillingBloc extends Bloc<BillingEvent, BillingState> {
           phone: event.phone,
           items: items,
           total: state.totalAmount,
-          footer: event.footer);
+          footer: event.footer,
+          customerName: event.customerName,
+          customerMobile: event.customerMobile);
 
       emit(state.copyWith(isPrinting: false, printSuccess: true));
     } catch (e) {

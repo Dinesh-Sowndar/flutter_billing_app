@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../shop/presentation/bloc/shop_bloc.dart';
 import '../bloc/billing_bloc.dart';
@@ -15,6 +16,54 @@ class CheckoutPage extends StatefulWidget {
 }
 
 class _CheckoutPageState extends State<CheckoutPage> {
+  final TextEditingController _customerNameController = TextEditingController();
+  final TextEditingController _customerMobileController = TextEditingController();
+
+  @override
+  void dispose() {
+    _customerNameController.dispose();
+    _customerMobileController.dispose();
+    super.dispose();
+  }
+
+  String _buildBillMessage(BillingState state, String shopName) {
+    final buffer = StringBuffer();
+    buffer.writeln('*$shopName*');
+    buffer.writeln('Bill Date: ${DateTime.now().toString().substring(0, 16)}');
+    if (_customerNameController.text.trim().isNotEmpty) {
+      buffer.writeln('Customer: ${_customerNameController.text.trim()}');
+    }
+    if (_customerMobileController.text.trim().isNotEmpty) {
+      buffer.writeln('Mobile: ${_customerMobileController.text.trim()}');
+    }
+    buffer.writeln('------------------------');
+    for (final item in state.cartItems) {
+      buffer.writeln('${item.product.name} x ${item.quantity} = ₹${item.total.toStringAsFixed(2)}');
+    }
+    buffer.writeln('------------------------');
+    buffer.writeln('*GRAND TOTAL: ₹${state.totalAmount.toStringAsFixed(2)}*');
+    buffer.writeln('Thank you for shopping!');
+    return buffer.toString();
+  }
+
+  Future<void> _shareBillOnWhatsApp(BillingState state, String shopName) async {
+    final mobile = _customerMobileController.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (mobile.length != 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a valid 10-digit customer mobile number')),
+      );
+      return;
+    }
+    final uri = Uri.parse('https://wa.me/91$mobile?text=${Uri.encodeComponent(_buildBillMessage(state, shopName))}');
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open WhatsApp')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     const borderColor = Color(0xFFE5E5EA);
@@ -71,6 +120,41 @@ class _CheckoutPageState extends State<CheckoutPage> {
                             horizontal: 16, vertical: 16),
                         child: Column(
                           children: [
+                            // Customer details
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: borderColor),
+                              ),
+                              child: Column(
+                                children: [
+                                  TextField(
+                                    controller: _customerNameController,
+                                    textCapitalization: TextCapitalization.words,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Customer Name',
+                                      prefixIcon: Icon(Icons.person_outline),
+                                      border: OutlineInputBorder(),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextField(
+                                    controller: _customerMobileController,
+                                    keyboardType: TextInputType.phone,
+                                    maxLength: 10,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Customer Mobile Number',
+                                      prefixIcon: Icon(Icons.phone_outlined),
+                                      counterText: '',
+                                      border: OutlineInputBorder(),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 16),
                             // Table
                             Container(
                               decoration: BoxDecoration(
@@ -222,6 +306,19 @@ class _CheckoutPageState extends State<CheckoutPage> {
                               ],
                             ),
                           ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: OutlinedButton.icon(
+                                onPressed: billingState.cartItems.isEmpty
+                                    ? null
+                                    : () => _shareBillOnWhatsApp(billingState, shopName),
+                                icon: const Icon(Icons.chat, color: Color(0xFF25D366)),
+                                label: const Text('Share Bill on WhatsApp'),
+                              ),
+                            ),
+                          ),
                           PrimaryButton(
                             onPressed: () {
                               if (shopState is ShopLoaded) {
@@ -231,7 +328,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                         address1: shopState.shop.addressLine1,
                                         address2: shopState.shop.addressLine2,
                                         phone: shopState.shop.phoneNumber,
-                                        footer: shopState.shop.footerText));
+                                        footer: shopState.shop.footerText,
+                                        customerName: _customerNameController.text.trim(),
+                                        customerMobile: _customerMobileController.text.trim()));
                               } else {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(

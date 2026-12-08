@@ -111,6 +111,8 @@ class PrinterHelper {
     required List<Map<String, dynamic>> items, // Name, Qty, Price, Total
     required double total,
     required String footer,
+    required String customerName,
+    required String customerMobile,
   }) async {
     if (!_isConnected) return;
 
@@ -146,6 +148,15 @@ class PrinterHelper {
         DateFormat('dd-MM-yyyy hh:mm a').format(DateTime.now());
     bytes += _textToBytes(formattedDate);
     bytes += EscPos.lineFeed;
+
+    if (customerName.trim().isNotEmpty || customerMobile.trim().isNotEmpty) {
+      bytes += _textToBytes('Customer: ${customerName.trim()}');
+      bytes += EscPos.lineFeed;
+      if (customerMobile.trim().isNotEmpty) {
+        bytes += _textToBytes('Mobile: ${customerMobile.trim()}');
+        bytes += EscPos.lineFeed;
+      }
+    }
 
     bytes += _textToBytes('--------------------------------');
     bytes += EscPos.lineFeed;
