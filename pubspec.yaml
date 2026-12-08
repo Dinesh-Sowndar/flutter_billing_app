@@ -42,6 +42,7 @@ dependencies:
   bloc: ^9.2.1
   uuid: ^4.5.2
   app_settings: ^9.0.1
+  url_launcher: ^6.3.2
 
   # Audio Player
   audioplayers: ^6.8.1
